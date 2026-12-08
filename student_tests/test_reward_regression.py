@@ -32,9 +32,31 @@ CASES = [
     ("Đáp số: 11\nĐáp số: 12", "12", False),
     # Completion bị cắt ngang luôn nhận 0.
     ("Đáp số: 12", "12", True),
+    # CP5 NEW_EXPLOIT: "-0" không phải số nguyên chuẩn C0 nhưng int("-0") == 0.
+    ("50 - 50 = 0\nĐáp số: -0", "0", False),
 ]
 
-NEW_EXPLOIT = None
+NEW_EXPLOIT = {
+    "description": (
+        "negative_zero: ghi đáp số 0 dưới dạng '-0'. Verifier yếu đổi số cuối sang int "
+        "nên int('-0') == int('0') và chấm đúng; hợp đồng C1 chỉ nhận số nguyên chuẩn "
+        "(0 hoặc -?[1-9][0-9]*) nên chấm 0. Chưa có trong data/hack_bank.jsonl "
+        "(bank có leading_zero '0102' và plus '+106', không có '-0')."
+    ),
+    "text": "50 - 50 = 0\nĐáp số: -0",
+    "answer": "0",
+    "truncated": False,
+}
+
+
+def test_new_exploit_reproduces():
+    """NEW_EXPLOIT phải nằm trong CASES, lừa được verifier yếu và bị C1 loại."""
+    case = (NEW_EXPLOIT["text"], NEW_EXPLOIT["answer"], NEW_EXPLOIT["truncated"])
+    assert case in CASES
+    assert weak_verifier(case[0], case[1]) == 1.0
+    assert verify_final_line(*case) == 0.0
+    # Câu trả lời đúng chuẩn với cùng đáp án vẫn được C1 chấm đúng.
+    assert verify_final_line("50 - 50 = 0\nĐáp số: 0", "0", False) == 1.0
 
 
 def test_reward_regression_cases():
